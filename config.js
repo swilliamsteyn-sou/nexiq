@@ -1,0 +1,1 @@
+window.NEXIQ = { API: 'https://script.google.com/macros/s/AKfycbycUL4LxgMEPttxo5PHviaa-o0huVuBxm-reFwoCIwovJ9GynVw54Lrjq0X-2UI3DySrA/exec' };
