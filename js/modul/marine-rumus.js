@@ -49,6 +49,7 @@ function bacaNilai(f, s, satuan, wajib) {
   if (String(s ?? '').trim() === '') return wajib ? { g: 'Wajib diisi.' } : {};
   if (f.j === 'teks') return { n: String(s).trim().slice(0, 80) };
   if (f.j === 'waktu') { const n = bacaWaktu(s); return Number.isNaN(n) ? { g: 'Isi tanggal dan jam.' } : { n }; }
+  if (f.j === 'tgl') { const n = bacaWaktu(`${s}T00:00`); return Number.isNaN(n) ? { g: 'Isi tanggal.' } : { n }; }
   if (f.j === 'lat' || f.j === 'lon') { const n = bacaPosisi(s, f.j); return Number.isNaN(n) ? { g: f.j === 'lat' ? "Tulis seperti 3°41,5' S." : "Tulis seperti 128°10,2' E." } : { n }; }
   let n = angka(s); const sat = SATUAN[f.j]?.[satuan[f.j]] || 1;
   if (n === '') return wajib ? { g: 'Wajib diisi.' } : {};

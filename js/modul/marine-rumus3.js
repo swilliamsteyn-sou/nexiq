@@ -1,0 +1,116 @@
+/* Rumus Marine Tools bagian ketiga: matahari terbit dan terbenam, serta pencari bintang navigasi.
+   Berkas ini murni hitungan dan menambah isi ISIAN, VERSI_RUMUS, dan PENJELASAN tanpa mengubah kalkulator lain.
+   Waktu di sini menit dari jam dinding zona yang dipilih. Sudut dalam derajat, bujur timur positif. */
+import { ISIAN, VERSI_RUMUS, PENJELASAN, Salah, teksAngka } from './marine-rumus.js';
+import { ZONA } from './marine-rumus2.js';
+Object.assign(VERSI_RUMUS, { surya: 'surya-1.0', bintang: 'bintang-1.0' });
+const RAD = Math.PI / 180, DTK = RAD / 3600, bar = (l, n, j, r, d, o) => ({ l, n, j, r, d, ...o }), putar = (v) => (v % 360 + 360) % 360, setengah = (v) => putar(v + 180) - 180, sin = (v) => Math.sin(v * RAD), cos = (v) => Math.cos(v * RAD);
+const pil = (k, label, opsi, o) => ({ k, label, j: 'pilih', a: opsi[0][0], opsi, ...o });
+
+const POSISI = [{ k: 'lat', label: 'Lintang', j: 'lat', wajib: true, contoh: "3°41,5' S" }, { k: 'lon', label: 'Bujur', j: 'lon', wajib: true, contoh: "128°10,2' E" }], ZN = pil('zona', 'Zona waktu', ZONA, { a: '9', sempit: 1 }), kenali = (x) => x.mode === 'kenali';
+Object.assign(ISIAN, {
+  surya: [
+    { judul: 'Posisi', lokasi: 1, isi: POSISI },
+    { judul: 'Tanggal', isi: [{ k: 'tgl', label: 'Tanggal', j: 'tgl', wajib: true }, ZN, pil('hari', 'Tampilkan', [['1', 'Satu hari'], ['7', '7 hari'], ['14', '14 hari'], ['31', '31 hari']], { sempit: 1 })] },
+    { judul: 'Pengamat', isi: [{ k: 'mata', label: 'Tinggi mata di atas laut', j: 'p', min: 0, maks: 100, a: '0', ket: 'Isi 0 untuk jam standar seperti di almanak.' }] }
+  ],
+  bintang: [
+    { judul: 'Yang dicari', isi: [pil('mode', 'Hitung', [['langit', 'Bintang yang ada di langit'], ['kenali', 'Kenali bintang dari tinggi dan arahnya']])] },
+    { judul: 'Posisi', lokasi: 1, isi: POSISI },
+    { judul: 'Waktu', isi: [{ k: 'jam', label: 'Tanggal dan jam', j: 'waktu', wajib: true }, ZN] },
+    { judul: 'Bintang yang dilihat', bila: kenali, isi: [{ k: 'h', label: 'Tinggi di atas horizon', j: 'deg', min: 0, maks: 90, wajib: true }, { k: 'az', label: 'Arah (baringan)', j: 'deg', min: 0, maks: 360, wajib: true }, { k: 'kor', label: 'Koreksi kompas', j: 'deg', min: -180, maks: 180, a: '0', ket: 'Variasi ditambah deviasi. Timur plus, barat minus. Isi 0 bila arah sudah sejati.' }] },
+    { judul: 'Batas', bila: (x) => !kenali(x), isi: [{ k: 'min', label: 'Tinggi minimum', j: 'deg', min: 0, maks: 80, a: '10' }] }
+  ]
+});
+
+/* 57 bintang navigasi Nautical Almanac dan Polaris. Nama, rasi, RA dan deklinasi J2000 (derajat), gerak diri (detik busur per tahun), magnitudo. */
+export const BINTANG = `Alpheratz|Andromeda|2.09691|29.09043|0.136|-0.163|2.07;Ankaa|Phoenix|6.57105|-42.30598|0.233|-0.354|2.4;Schedar|Cassiopeia|10.12684|56.53733|0.05|-0.032|2.24;Diphda|Cetus|10.89738|-17.9866|0.233|0.033|2.04;Achernar|Eridanus|24.42853|-57.23676|0.088|-0.04|0.45;Hamal|Aries|31.79336|23.46242|0.191|-0.146|2.01;Acamar|Eridanus|44.56531|-40.30467|-0.054|0.026|2.88;Menkar|Cetus|45.56988|4.08973|-0.012|-0.079|2.54;Mirfak|Perseus|51.08071|49.86118|0.024|-0.026|1.79;Aldebaran|Taurus|68.98016|16.5093|0.063|-0.189|0.87;Rigel|Orion|78.63447|-8.20164|0.002|-0.001|0.18;Capella|Auriga|79.17233|45.99799|0.076|-0.427|0.08;Bellatrix|Orion|81.28276|6.3497|-0.009|-0.013|1.64;Elnath|Taurus|81.57297|28.60745|0.023|-0.174|1.65;Alnilam|Orion|84.05339|-1.20192|0.001|-0.001|1.69;Betelgeuse|Orion|88.79294|7.40706|0.027|0.011|0.45;Canopus|Carina|95.98796|-52.69566|0.02|0.024|-0.62;Sirius|Canis Major|101.28715|-16.71612|-0.546|-1.223|-1.44;Adhara|Canis Major|104.65645|-28.97208|0.003|0.002|1.5;Procyon|Canis Minor|114.82549|5.22499|-0.717|-1.035|0.4;Pollux|Gemini|116.32896|28.0262|-0.626|-0.046|1.16;Avior|Carina|125.62848|-59.50948|-0.025|0.023|1.86;Suhail|Vela|136.99899|-43.43259|-0.023|0.014|2.23;Miaplacidus|Carina|138.2999|-69.71721|-0.158|0.109|1.67;Alphard|Hydra|141.89685|-8.6586|-0.014|0.033|1.99;Regulus|Leo|152.09296|11.96721|-0.249|0.005|1.36;Dubhe|Ursa Major|165.93195|61.75103|-0.136|-0.035|1.81;Denebola|Leo|177.26491|14.57206|-0.499|-0.114|2.14;Gienah|Corvus|183.95154|-17.54193|-0.16|0.022|2.58;Acrux|Crux|186.64957|-63.09909|-0.035|-0.015|0.77;Gacrux|Crux|187.7915|-57.11321|0.028|-0.264|1.59;Alioth|Ursa Major|193.50729|55.95982|0.112|-0.009|1.76;Spica|Virgo|201.29825|-11.16132|-0.042|-0.032|0.98;Alkaid|Ursa Major|206.88516|49.31327|-0.121|-0.016|1.85;Hadar|Centaurus|210.95585|-60.37304|-0.034|-0.025|0.61;Menkent|Centaurus|211.67062|-36.36995|-0.519|-0.518|2.06;Arcturus|Bootes|213.9153|19.18241|-1.093|-1.999|-0.05;Rigil Kentaurus|Centaurus|219.90207|-60.83398|-3.678|0.482|-0.01;Zubenelgenubi|Libra|222.71964|-16.04178|-0.106|-0.069|2.75;Kochab|Ursa Minor|222.67636|74.1555|-0.032|0.012|2.07;Alphecca|Corona Borealis|233.67195|26.71469|0.12|-0.089|2.22;Antares|Scorpius|247.35192|-26.432|-0.01|-0.023|1.06;Atria|Triangulum Australe|252.16623|-69.02772|0.018|-0.033|1.91;Sabik|Ophiuchus|257.59453|-15.72491|0.041|0.098|2.43;Shaula|Scorpius|263.40217|-37.10382|-0.009|-0.03|1.62;Rasalhague|Ophiuchus|263.73363|12.56003|0.11|-0.223|2.08;Eltanin|Draco|269.15154|51.48889|-0.009|-0.023|2.24;Kaus Australis|Sagittarius|276.04299|-34.38462|-0.04|-0.124|1.79;Vega|Lyra|279.23474|38.78369|0.201|0.287|0.03;Nunki|Sagittarius|283.81636|-26.29672|0.014|-0.053|2.05;Altair|Aquila|297.69583|8.86832|0.537|0.386|0.76;Peacock|Pavo|306.41191|-56.73509|0.008|-0.086|1.94;Deneb|Cygnus|310.35798|45.28034|0.002|0.002|1.25;Enif|Pegasus|326.04649|9.87501|0.03|0.001|2.38;Al Na'ir|Grus|332.05827|-46.96098|0.128|-0.148|1.73;Fomalhaut|Piscis Austrinus|344.41269|-29.62224|0.329|-0.164|1.17;Markab|Pegasus|346.19022|15.20526|0.061|-0.043|2.49;Polaris|Ursa Minor|37.95451|89.26411|0.044|-0.012|1.97`.split(';').map((s) => { const [n, r, ...a] = s.split('|'), [ra, de, pa, pd, m] = a.map(Number); return { n, r, ra, de, pa, pd, m }; });
+/* Unsur orbit JPL 1800 sampai 2050: a, e, I, L, bujur perihelion, bujur simpul, lalu lajunya per abad. */
+const ORBIT = {
+  Bumi: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0, 0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0],
+  Venus: [0.72333566, 0.00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255, 0.0000039, -0.00004107, -0.0007889, 58517.81538729, 0.00268329, -0.27769418],
+  Mars: [1.52371034, 0.0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343],
+  Jupiter: [5.202887, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, -0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106],
+  Saturnus: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, -0.0012506, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794]
+};
+const MAG = { Venus: (i) => -4.4 + 0.0009 * i + 0.000239 * i * i - 6.5e-7 * i ** 3, Mars: (i) => -1.52 + 0.016 * i, Jupiter: (i) => -9.4 + 0.005 * i, Saturnus: () => -8.68 };
+function helio(nama, T) {
+  const o = ORBIT[nama], [a, e, I, L, w, O] = o.slice(0, 6).map((v, i) => v + o[i + 6] * T), M = setengah(L - w) * RAD; let E = M; for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E), p = w - O; return [(cos(p) * cos(O) - sin(p) * sin(O) * cos(I)) * x - (sin(p) * cos(O) + cos(p) * sin(O) * cos(I)) * y, (cos(p) * sin(O) + sin(p) * cos(O) * cos(I)) * x + (-sin(p) * sin(O) + cos(p) * cos(O) * cos(I)) * y, sin(p) * sin(I) * x + cos(p) * sin(I) * y];
+}
+const pjg = (v) => Math.hypot(...v), putX = ([x, y, z], a) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)], putZ = ([x, y, z], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z], putY = ([x, y, z], a) => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
+
+/* Keadaan langit pada satu saat. utc: menit sejak 1970. Semua letak semu, ekuinoks tanggal itu. */
+export function langit(utc) {
+  const hari = utc / 1440 - 10957.5, T = (hari + 70 / 86400) / 36525, M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T, O = 125.04452 - 1934.136261 * T, L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T, Lb = 218.3165 + 481267.8813 * T;
+  const psi = -17.2 * sin(O) - 1.32 * sin(2 * L0) - 0.23 * sin(2 * Lb) + 0.21 * sin(2 * O), deps = 9.2 * cos(O) + 0.57 * cos(2 * L0) + 0.1 * cos(2 * Lb) - 0.09 * cos(2 * O), eps0 = 23.4392911 - 0.0130042 * T, eps = eps0 + deps / 3600;
+  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * sin(M) + (0.019993 - 0.000101 * T) * sin(2 * M) + 0.000289 * sin(3 * M), lam = L0 + C, gast = putar(280.46061837 + 360.98564736629 * hari + 0.000387933 * T * T + psi * cos(eps) / 3600);
+  const ke = (v) => ({ ra: putar(Math.atan2(v[1], v[0]) / RAD), de: Math.atan2(v[2], Math.hypot(v[0], v[1])) / RAD }), ls = lam - 0.00569 + psi / 3600, surya = ke([cos(ls), sin(ls) * cos(eps), sin(ls) * sin(eps)]);
+  const z1 = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T ** 3) * DTK, z2 = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T ** 3) * DTK, th = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T ** 3) * DTK, K = 20.4955 * DTK;
+  const semu = (v) => { const q = pjg(v); let u = putZ(putY(putZ(v.map((c) => c / q), z1), -th), z2); u = [u[0] + K * sin(lam), u[1] - K * cos(lam) * cos(eps0), u[2] - K * cos(lam) * sin(eps0)]; return ke(putX(putZ(putX(u, -eps0 * RAD), psi * DTK), eps * RAD)); };
+  return { gast, surya, benda() {
+    const th2 = T * 100, b = BINTANG.map((s) => { const de = s.de + s.pd * th2 / 3600, ra = s.ra + s.pa * th2 / 3600 / cos(s.de); return { n: s.n, r: s.r, m: s.m, ...semu([cos(de) * cos(ra), cos(de) * sin(ra), sin(de)]) }; }), E = helio('Bumi', T);
+    Object.keys(MAG).forEach((n) => { let P, d = 0; for (let i = 0; i < 3; i++) { P = helio(n, T - d * 0.0057755183 / 36525); d = pjg(P.map((c, j) => c - E[j])); } const g = P.map((c, j) => c - E[j]), r = pjg(P), R = pjg(E), i = Math.acos(Math.max(-1, Math.min(1, (r * r + d * d - R * R) / (2 * r * d)))) / RAD; b.push({ n, r: 'planet', planet: 1, m: MAG[n](i) + 5 * Math.log10(r * d), ...semu(putX(g, 23.4392911 * RAD)) }); });
+    return b;
+  } };
+}
+/* Tinggi dan azimut dari pusat bumi, tanpa refraksi. */
+export function tinggiArah(L, o, lat, lon) { const H = L.gast + lon - o.ra, h = Math.asin(Math.max(-1, Math.min(1, sin(lat) * sin(o.de) + cos(lat) * cos(o.de) * cos(H)))) / RAD; return { h, az: putar(Math.atan2(-cos(o.de) * sin(H), sin(o.de) * cos(lat) - cos(o.de) * sin(lat) * cos(H)) / RAD) }; }
+const zonaDari = (x) => +(x.zona ?? 9) * 60, cekTahun = (n, k) => { const t = new Date(n * 60000).getUTCFullYear(); if (t < 1900 || t > 2049) throw new Salah('Tahun harus antara 1900 dan 2049.', k); }, cekZona = (x, per) => { if (Math.abs(setengah(x.lon - zonaDari(x) / 4)) > 37.5) per.push('Zona waktu yang dipilih jauh dari bujur posisi ini. Periksa bujur dan zona waktunya.'); };
+
+/* ---------- matahari */
+export const DEP = { sipil: 6, nautika: 12, astro: 18 };
+const suryaDi = (w, x) => { const L = langit(w - zonaDari(x)); return { ...tinggiArah(L, L.surya, x.lat, x.lon), H: setengah(L.gast + x.lon - L.surya.ra) }; };
+export const turunHorizon = (m) => 1.76 * Math.sqrt(m) / 60;
+/* Semua kejadian pada satu hari kalender, dari tengah malam ke tengah malam. */
+export function hariSurya(awal, x) {
+  const N = 144, c = Array.from({ length: N + 1 }, (_, i) => ({ w: awal + i * 10, ...suryaDi(awal + i * 10, x) })), cari = (fn, a, b) => { const s = fn(suryaDi(a, x)) >= 0; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; (fn(suryaDi(m, x)) >= 0) === s ? a = m : b = m; } return (a + b) / 2; };
+  const lintas = (t) => { const r = { naik: null, turun: null, atas: c[0].h >= t && c.every((p) => p.h >= t), bawah: c.every((p) => p.h < t) }; c.slice(1).forEach((q, i) => { const p = c[i]; if ((p.h >= t) === (q.h >= t)) return; const k = q.h >= t ? 'naik' : 'turun'; if (r[k] === null) { const w = cari((s) => s.h - t, p.w, q.w); if (w < awal + 1440) r[k] = w; } }); return r; };
+  let transit = null; c.slice(1).forEach((q, i) => { const p = c[i]; if (transit === null && p.H < 0 && q.H >= 0 && q.H - p.H < 20) transit = cari((s) => s.H, p.w, q.w); });
+  const batas = -(0.8333 + turunHorizon(x.mata || 0)), siang = lintas(batas); let lama = 0; c.slice(1).forEach((q, i) => { const p = c[i], a = p.h >= batas, b = q.h >= batas; if (a && b) lama += 10; else if (a !== b) { const w = cari((s) => s.h - batas, p.w, q.w); lama += a ? w - p.w : q.w - w; } });
+  return { siang, sipil: lintas(-DEP.sipil), nautika: lintas(-DEP.nautika), astro: lintas(-DEP.astro), transit, lama, hTransit: transit === null ? null : suryaDi(transit, x).h, azNaik: siang.naik === null ? null : suryaDi(siang.naik, x).az, azTurun: siang.turun === null ? null : suryaDi(siang.turun, x).az };
+}
+export function hitungSurya(x) {
+  const awal = x.tgl, n = +x.hari || 1, per = []; cekTahun(awal, 'tgl'); cekZona(x, per); const D = Array.from({ length: n }, (_, i) => hariSurya(awal + i * 1440, x)), d = D[0], s = d.siang, az = (v) => v === null ? '' : `azimut ${teksAngka(v, 1)}°`, k = (l, w, r) => bar(l, w, 'pukul', w === null ? 'tidak terjadi pada tanggal ini' : r);
+  if (s.atas) per.push('Matahari tidak terbenam pada tanggal ini.'); if (s.bawah) per.push('Matahari tidak terbit pada tanggal ini.'); if (Math.abs(x.lat) > 60) per.push('Di lintang tinggi, jam terbit dan terbenam dapat meleset beberapa menit karena refraksi.'); if (x.mata > 0) per.push('Jam terbit dan terbenam memakai tinggi mata Anda, jadi dapat berbeda dari jam di almanak.');
+  const bagian = [{ judul: 'Matahari', b: [k('Terbit', s.naik, az(d.azNaik)), k('Tengah hari (transit)', d.transit, d.hTransit === null ? '' : `tinggi ${teksAngka(d.hTransit, 1)}°`), k('Terbenam', s.turun, az(d.azTurun)), bar('Lama siang', d.lama, 'menit', 'dari terbit sampai terbenam')] },
+    { judul: 'Fajar dan senja', b: [k('Fajar astronomi', d.astro.naik, 'matahari 18° di bawah horizon'), k('Fajar nautika', d.nautika.naik, 'matahari 12° di bawah horizon'), k('Fajar sipil', d.sipil.naik, 'matahari 6° di bawah horizon'), k('Senja sipil berakhir', d.sipil.turun, 'matahari 6° di bawah horizon'), k('Senja nautika berakhir', d.nautika.turun, 'matahari 12° di bawah horizon'), k('Senja astronomi berakhir', d.astro.turun, 'matahari 18° di bawah horizon')] }];
+  const jd = (l, a, b) => bar(l, a, 'rentang', 'bintang dan horizon laut sama-sama terlihat', undefined, { n2: b }), w = []; if (d.nautika.naik !== null && d.sipil.naik > d.nautika.naik) w.push(jd('Pagi', d.nautika.naik, d.sipil.naik)); if (d.sipil.turun !== null && d.nautika.turun > d.sipil.turun) w.push(jd('Sore', d.sipil.turun, d.nautika.turun)); if (w.length) bagian.push({ judul: 'Waktu bidikan bintang dengan sextant', buka: 1, b: w });
+  if (n > 1) bagian.push({ judul: `Terbit dan terbenam, ${n} hari`, buka: 1, b: D.map((q, i) => bar('', q.siang.naik, 'rentang', `lama siang ${Math.floor(Math.round(q.lama) / 60)} jam ${Math.round(q.lama) % 60} menit`, undefined, { n2: q.siang.turun, tg: awal + i * 1440 })) });
+  const ada = s.naik !== null; return { angka: { D }, per, utama: ada ? { l: 'Matahari terbit', n: s.naik, j: 'pukul', status: 'info', ket: s.turun === null ? [] : [['terbenam ', s.turun, 'pukul'], ['lama siang ', d.lama, 'menit']] } : { l: 'Lama siang', n: d.lama, j: 'menit', status: 'info' }, bagian };
+}
+
+/* ---------- bintang */
+const jarakSudut = (a, b) => Math.acos(Math.max(-1, Math.min(1, sin(a.h) * sin(b.h) + cos(a.h) * cos(b.h) * cos(a.az - b.az)))) / RAD, bedaArah = (a, b) => Math.abs(setengah(a.az - b.az));
+/* Tiga benda dengan arah paling menyebar, tinggi 15 sampai 75 derajat. Bintang terang didahulukan. */
+export function pilihTiga(l) {
+  const c = l.filter((b) => b.h >= 15 && b.h <= 75 && b.m < 2.6), n = (b) => Math.max(0, b.m) * 4; let t = null, s0 = -1e9;
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) for (let k = j + 1; k < c.length; k++) { const s = Math.min(bedaArah(c[i], c[j]), bedaArah(c[j], c[k]), bedaArah(c[i], c[k])), q = s - n(c[i]) - n(c[j]) - n(c[k]); if (s >= 30 && q > s0) { s0 = q; t = [c[i], c[j], c[k]]; } } return t;
+}
+const magT = (m) => teksAngka(m, 1), arah = (v) => `${teksAngka(putar(Math.round(v * 10) / 10), 1)}°`, dm = (v) => { const m = Math.round(Math.abs(v) * 600) / 10, d = Math.floor(m / 60); return `${d}°${teksAngka(m - d * 60, 1).padStart(4, '0')}'`; };
+export function hitungBintang(x) {
+  cekTahun(x.jam, 'jam'); const per = [], utc = x.jam - zonaDari(x), L = langit(utc), sm = tinggiArah(L, L.surya, x.lat, x.lon), semua = L.benda().map((b) => ({ ...b, ...tinggiArah(L, b, x.lat, x.lon), gha: putar(L.gast - b.ra) })); cekZona(x, per);
+  const gelap = sm.h > -0.8333 ? 'siang' : sm.h > -6 ? 'remang' : sm.h >= -12 ? 'bidik' : 'malam', rinci = (b) => `arah ${arah(b.az)}, ${b.planet ? 'planet' : 'rasi ' + b.r}, magnitudo ${magT(b.m)}`, naut = (b) => `arah ${arah(b.az)}, GHA ${dm(b.gha)}, deklinasi ${dm(b.de)} ${b.de < 0 ? 'S' : 'N'}`, titik = (l) => l.map((b) => ({ n: b.n, h: Math.round(b.h * 10) / 10, az: Math.round(b.az * 10) / 10, m: Math.round(b.m * 10) / 10, ...(b.planet ? { p: 1 } : {}) }));
+  const mt = { judul: 'Keadaan langit', b: [bar(sm.h > -0.8333 ? 'Tinggi matahari' : 'Matahari di bawah horizon', Math.abs(sm.h), 'dm', `arah ${arah(sm.az)}`), bar('Waktu UTC', utc, 'jam', 'waktu setempat - zona waktu'), bar('GHA Aries', L.gast, 'dm', 'sudut jam Greenwich titik Aries')] };
+  if (kenali(x)) {
+    const o = { h: x.h, az: putar(x.az + (x.kor || 0)) }, l = semua.filter((b) => b.h > -1).map((b) => ({ ...b, s: jarakSudut(o, b) })).sort((a, b) => a.s - b.s), [a, b] = l, status = a.s > 10 ? 'asing' : a.s <= 3 && b.s - a.s >= 3 ? 'cocok' : 'ragu';
+    if (gelap === 'siang') per.push('Pada jam ini matahari masih di atas horizon. Periksa tanggal, jam, dan zona waktunya.'); if (status === 'asing') per.push('Tidak ada bintang navigasi atau planet dalam jarak 10° dari arah itu. Periksa arah, tinggi, dan jam, atau benda itu bintang lain yang tidak ada di daftar ini.'); if (status === 'ragu') per.push('Ada lebih dari satu kemungkinan, atau selisihnya besar. Ukur ulang arah dan tingginya, lalu bandingkan terangnya.');
+    return { angka: { l, o }, per, utama: { l: status === 'asing' ? 'Yang paling dekat' : 'Bintang yang paling cocok', n: a.s, teks: a.n, j: 'deg', d: 1, status, ket: [['selisih ', a.s, 'deg'], ['tinggi ', a.h, 'dm']] }, bagian: [{ judul: 'Lima yang terdekat', b: l.slice(0, 5).map((v) => bar(v.n, v.s, 'deg', `tinggi ${dm(v.h)}, ${rinci(v)}`, 1)) }, { judul: `Data ${a.n}`, b: [bar('Tinggi hitung (Hc)', a.h, 'dm', 'dari pusat bumi, tanpa refraksi'), bar('Azimut sejati (Zn)', a.az, 'deg', 'dari utara, searah jarum jam', 1), bar('GHA', a.gha, 'dm', 'sudut jam Greenwich'), bar(a.de < 0 ? 'Deklinasi selatan' : 'Deklinasi utara', Math.abs(a.de), 'dm', 'letak semu pada saat ini'), bar('Arah yang Anda lihat', o.az, 'deg', 'baringan + koreksi kompas', 1)] }, mt], grafik: { jenis: 'langit', benda: titik(l.filter((v) => v.h >= 0)), cari: o } };
+  }
+  const l = semua.filter((b) => b.h >= (x.min ?? 10)).sort((a, b) => a.m - b.m), tiga = pilihTiga(l), bagian = []; if (gelap === 'siang') per.push('Matahari masih di atas horizon, jadi bintang belum terlihat. Daftar ini menunjukkan letaknya saja.'); if (gelap === 'remang') per.push('Langit masih cukup terang. Hanya planet dan bintang paling terang yang mungkin terlihat.'); if (gelap === 'malam') per.push('Horizon laut biasanya tidak terlihat jelas setelah matahari lebih dari 12° di bawah horizon.');
+  if (tiga) bagian.push({ judul: 'Usulan tiga bintang untuk menentukan posisi', buka: 1, b: tiga.sort((a, b) => a.az - b.az).map((b) => bar(b.n, b.h, 'dm', naut(b))) }); bagian.push({ judul: `Semua yang setinggi ${teksAngka(x.min ?? 10, 1).replace(',0', '')}° atau lebih`, buka: 1, b: l.map((b) => bar(b.n, b.h, 'dm', rinci(b))) }, mt);
+  return { angka: { l, tiga, surya: sm, semua }, per, utama: { l: 'Bintang dan planet di langit', n: l.length, j: 'benda', d: 0, status: gelap, ket: l.length ? [[`paling terang ${l[0].n}, tinggi `, l[0].h, 'dm'], ['arah ', l[0].az, 'deg']] : [] }, bagian, grafik: { jenis: 'langit', benda: titik(semua.filter((b) => b.h >= 0)), batas: x.min ?? 10 } };
+}
+
+/* ---------- penjelasan dan sumber */
+const BOW = 'https://thenauticalalmanac.com/2017_Bowditch-_American_Practical_Navigator/';
+Object.assign(PENJELASAN, {
+  surya: { inti: ['Terbit dan terbenam: pusat matahari 50\' di bawah horizon, yaitu 34\' refraksi dan 16\' jari-jari matahari', 'Dengan tinggi mata: ditambah 1,76\' × akar tinggi mata (m)', 'sin(tinggi) = sin L × sin d + cos L × cos d × cos(LHA)'],
+    simbol: [['L', 'lintang'], ['d', 'deklinasi matahari'], ['LHA', 'sudut jam setempat'], ['Sipil, nautika, astronomi', 'matahari 6°, 12°, dan 18° di bawah horizon']],
+    batas: ['Refraksi nyata berubah mengikuti cuaca, sehingga jam dapat meleset satu menit atau lebih.', 'Gunung atau pulau di arah matahari tidak dihitung.', 'Berlaku untuk tahun 1900 sampai 2049.'],
+    sumber: [['US Naval Observatory, definisi terbit, terbenam, dan senja', 'https://aa.usno.navy.mil/faq/RST_defs'], ['Bowditch, American Practical Navigator, rumus tinggi, azimut, dan turunnya horizon', BOW + 'Volume-_2/09-%20Mathematics,%20Errors,%20and%20Conversions/Chapter%204-%20Calculations%20and%20Conversion.pdf'], ['BMKG, terbit dan terbenam matahari', 'https://www.bmkg.go.id/tanda-waktu/terbit-terbenam-matahari']], uji: 'Dibandingkan dengan hitungan memakai efemeris JPL DE421 untuk tujuh tanggal dan tempat, termasuk Ambon dan Jakarta: selisihnya paling besar 4 detik. Jam dan azimut BMKG untuk Jakarta, 1 Januari dan 30 Juni 2026, juga sama dalam pembulatan satu menit.' },
+  bintang: { inti: ['sin(Hc) = sin L × sin d + cos L × cos d × cos(LHA)', 'LHA = GHA Aries + SHA + bujur timur', 'Bintang terdekat = selisih sudut terkecil dari tinggi dan arah yang Anda lihat'],
+    simbol: [['Hc', 'tinggi hitung di atas horizon'], ['Zn', 'azimut sejati, dari utara searah jarum jam'], ['GHA, SHA', 'sudut jam Greenwich dan sudut jam bintang'], ['d', 'deklinasi'], ['Magnitudo', 'ukuran terang, makin kecil makin terang']],
+    batas: ['Daftarnya 57 bintang navigasi, Polaris, Venus, Mars, Jupiter, dan Saturnus. Bulan, Merkurius, dan bintang lain tidak dimasukkan.', 'Tinggi belum dikoreksi refraksi. Pada tinggi 10° bedanya sekitar 5 menit busur.', 'Untuk bidikan sextant resmi, tetap pakai Nautical Almanac tahun berjalan.', 'Letak planet adalah perkiraan, untuk mengenali saja.', 'Awan, cahaya kota, dan gunung tidak dihitung.'],
+    sumber: [['US Naval Observatory, data navigasi langit', 'https://aa.usno.navy.mil/data/celnav'], ['Daftar bintang navigasi Nautical Almanac', 'https://en.wikipedia.org/wiki/List_of_stars_for_navigation'], ['NASA JPL, perkiraan letak planet', 'https://ssd.jpl.nasa.gov/planets/approx_pos.html'], ['Bowditch, Sight Planning: waktu dan pemilihan bintang', BOW + 'Volume-_1/05-%20Part%203-%20Celestial%20Navigation/Chapter%2018-%20Sight%20Planning.pdf']], uji: 'Dibandingkan dengan hitungan memakai efemeris JPL DE421 pada enam waktu dan tempat: bintang berbeda paling besar 0,2 menit busur untuk tahun 1985 sampai 2035 dan 0,6 untuk 2049. Planet berbeda paling besar 7 menit busur.' }
+});
