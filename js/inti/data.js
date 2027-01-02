@@ -27,7 +27,7 @@ export const saya = () => S.saya || { Nama: '', Email: '', Peran: '' };
 export const modulServer = () => S.modul;
 export const jumlahAntre = () => S.antre.length;
 
-export const VERSI = '1.5.0';
+export const VERSI = '1.6.0';
 const SET = { Zona: 'Asia/Jayapura', RingkasanAktif: true, JamRingkasan: '06:00', JamTenggatBawaan: '17:00', PengingatBawaan: [1440, 60], TerlambatAktif: true, JamTerlambat: '08:00', TampilGoogle: true, NOTIF_WA_AKTIF: false, NOTIF_EMAIL_AKTIF: false, NOTIF_NOMOR: '', NOTIF_MATRIKS: {} };
 export function setelan() { if (memo.__set) return memo.__set; const s = { ...SET }; semua('Pengaturan').forEach((r) => { s[r.Kunci] = r.Nilai.v; }); return (memo.__set = s); }
 export function ubahSetelan(k, v) { const id = `SET-${saya().ID.slice(-12)}-${k}`; ubah('Pengaturan', id, { Kunci: k, Nilai: { v }, Modul: 'inti' }); }

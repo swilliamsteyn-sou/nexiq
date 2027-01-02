@@ -53,7 +53,8 @@ function bacaNilai(f, s, satuan, wajib) {
   if (f.j === 'lat' || f.j === 'lon') { const n = bacaPosisi(s, f.j); return Number.isNaN(n) ? { g: f.j === 'lat' ? "Tulis seperti 3°41,5' S." : "Tulis seperti 128°10,2' E." } : { n }; }
   let n = angka(s); const sat = SATUAN[f.j]?.[satuan[f.j]] || 1;
   if (n === '') return wajib ? { g: 'Wajib diisi.' } : {};
-  if (Number.isNaN(n)) return { g: 'Tulis angka, misalnya 5,25.' };
+  if (Number.isNaN(n)) return { g: f.bulat ? 'Tulis angka bulat, misalnya 120.' : 'Tulis angka, misalnya 5,25.' };
+  if (f.bulat) { if (ribuanRancu(s)) n = +String(s).trim().replace(/[.,]/, ''); if (n % 1) return { g: 'Tulis angka bulat, misalnya 120.' }; }
   if (['t', 'tm', 'f'].includes(f.j) && ribuanRancu(s)) return { g: `Tulis ${String(s).trim().replace(/[.,]/, '')} untuk ribuan, atau tambah satu angka di belakang koma untuk desimal.` };
   if (f.j === 'rho') { if (n > 900) n /= 1000; return n < 0.98 || n > 1.05 ? { g: 'Densitas antara 0,980 dan 1,050 t/m3.' } : { n }; }
   n *= sat; const [mn, mk] = [f.min ?? UKURAN[f.j]?.[0] ?? 0, f.maks ?? UKURAN[f.j]?.[1] ?? 1e9];
