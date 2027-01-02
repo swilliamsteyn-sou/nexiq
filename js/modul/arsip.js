@@ -3,7 +3,7 @@ import { html, ikon } from '../inti/html.js';
 import * as D from '../inti/data.js';
 import { kosong, pesan, kepalaHal } from '../inti/ui.js';
 import { waktuIso, kecil } from '../inti/format.js';
-const S = { t: 'selesai', q: '' }, JENIS = { Tugas: ['Tugas', 'tugas'], Agenda: ['Agenda', 'planner'], Pengingat: ['Pengingat', 'pengingat'], Catatan: ['Catatan', 'catatan'], Lampiran: ['Lampiran', 'lampiran'], CRM_Kontak: ['Kontak', 'orang'], Dokumen: ['Draf surat', 'dokumen'], Template: ['Template', 'template'] };
+const S = { t: 'selesai', q: '' }, JENIS = { Tugas: ['Tugas', 'tugas'], Agenda: ['Agenda', 'planner'], Pengingat: ['Pengingat', 'pengingat'], Catatan: ['Catatan', 'catatan'], Lampiran: ['Lampiran', 'lampiran'], CRM_Kontak: ['Kontak', 'orang'], Dokumen: ['Draf surat', 'dokumen'], Template: ['Template', 'template'], Kapal: ['Data kapal', 'kapal'], RiwayatHitung: ['Perhitungan', 'riwayat'] };
 const sampah = () => Object.keys(JENIS).flatMap((e) => D.terhapus(e).map((r) => ({ e, r, w: r.DihapusPada }))).filter((x) => x.e !== 'Lampiran' || !D.terhapus('Tugas').concat(D.terhapus('Catatan')).some((i) => i.ID === x.r.TautanID)).sort((a, b) => a.w < b.w ? 1 : -1);
 function gambar() {
   const isi = { selesai: D.semua('Tugas').filter((t) => t.Status === 'Selesai' || t.Status === 'Dibatalkan').map((r) => ({ e: 'Tugas', r, w: r.SelesaiPada || r.DiubahPada })).sort((a, b) => a.w < b.w ? 1 : -1), catatan: D.semua('Catatan').filter((c) => c.Diarsipkan).map((r) => ({ e: 'Catatan', r, w: r.DiubahPada })), sampah: sampah() };

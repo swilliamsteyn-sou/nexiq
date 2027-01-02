@@ -27,7 +27,7 @@ export const saya = () => S.saya || { Nama: '', Email: '', Peran: '' };
 export const modulServer = () => S.modul;
 export const jumlahAntre = () => S.antre.length;
 
-export const VERSI = '1.2.0';
+export const VERSI = '1.3.0';
 const SET = { Zona: 'Asia/Jayapura', RingkasanAktif: true, JamRingkasan: '06:00', JamTenggatBawaan: '17:00', PengingatBawaan: [1440, 60], TerlambatAktif: true, JamTerlambat: '08:00', TampilGoogle: true, NOTIF_WA_AKTIF: false, NOTIF_EMAIL_AKTIF: false, NOTIF_NOMOR: '', NOTIF_MATRIKS: {} };
 export function setelan() { if (memo.__set) return memo.__set; const s = { ...SET }; semua('Pengaturan').forEach((r) => { s[r.Kunci] = r.Nilai.v; }); return (memo.__set = s); }
 export function ubahSetelan(k, v) { const id = `SET-${saya().ID.slice(-12)}-${k}`; ubah('Pengaturan', id, { Kunci: k, Nilai: { v }, Modul: 'inti' }); }
@@ -121,6 +121,6 @@ export function pakaiVersiSaya(k) { S.antre.push({ ...k.o, op: opBaru(), paksa: 
 
 export async function muatLokal() { const d = await baca('keadaan').catch(() => null); if (d && d.baris) { Object.assign(S, d); try { const j = JSON.parse(ls.ambil('antre') || 'null'); if (j) { S.antre = j; j.forEach(terap); simpanSekarang(); } } catch { } memo = {}; } return !!(d && d.saya); }
 /* Login baru: buang data pengguna sebelumnya, token tetap. */
-export async function kosongkanBaris() { Object.assign(S, { baris: {}, kursor: {}, epok: '', antre: [], saya: null, modul: null }); memo = {}; ls.taruh('antre', ''); await kosongkan(); }
+export async function kosongkanBaris() { Object.assign(S, { baris: {}, kursor: {}, epok: '', antre: [], saya: null, modul: null }); memo = {}; ls.taruh('antre', ''); ls.taruh('hitung', ''); await kosongkan(); }
 export const aturSaya = (u) => { S.saya = u; };
-export async function hapusLokal() { clearTimeout(simpanT); clearTimeout(tunggu); ls.taruh('token', ''); Object.assign(S, { baris: {}, kursor: {}, epok: '', antre: [], saya: null, modul: null }); memo = {}; ls.taruh('antre', ''); await kosongkan(); }
+export async function hapusLokal() { clearTimeout(simpanT); clearTimeout(tunggu); ls.taruh('token', ''); Object.assign(S, { baris: {}, kursor: {}, epok: '', antre: [], saya: null, modul: null }); memo = {}; ls.taruh('antre', ''); ls.taruh('hitung', ''); await kosongkan(); }

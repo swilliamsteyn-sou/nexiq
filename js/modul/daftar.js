@@ -7,6 +7,7 @@ export const MODUL = {
   catatan: () => import('./catatan.js'),
   kontak: () => import('./kontak.js'),
   dokumen: () => import('./dokumen.js'),
+  marine: () => import('./marine.js'),
   laporan: () => import('./laporan.js'),
   arsip: () => import('./arsip.js'),
   pengaturan: () => import('./setelan.js')

@@ -23,7 +23,7 @@ async function muatModul() {
 }
 const INTI = ['dasbor', 'laporan', 'arsip', 'pengaturan'];
 const tampil = (h) => { const m = D.modulServer(); return h && (!m || INTI.includes(h.modul) || m.includes(h.modul)); };
-const nav = () => Object.values(halaman).filter(tampil).sort((a, b) => a.urut - b.urut);
+const nav = () => Object.values(halaman).filter((h) => tampil(h) && !h.sub).sort((a, b) => a.urut - b.urut);
 
 /* ---------- kerangka */
 function gambarKerangka() {
@@ -62,7 +62,7 @@ function arahkan() {
   if (id === 'isi') return $('#isi').focus();
   if (baru) { aktif?.lepas?.(); aktif = h; scrollTo(0, 0); }
   $('#judul').textContent = h.judul; document.title = `${h.menu} · NEXIQ`; app.dataset.hal = h.id;
-  document.querySelectorAll('[data-nav]').forEach((a) => a.dataset.nav === h.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('.bilah [data-lain]').classList.toggle('kini', !document.querySelector('.bilah [aria-current]'));
+  document.querySelectorAll('[data-nav]').forEach((a) => a.dataset.nav === (h.sub || h.id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('.bilah [data-lain]').classList.toggle('kini', !document.querySelector('.bilah [aria-current]'));
   gambar(baru);
 }
 // selama kartu diseret, halaman tidak digambar ulang agar seretan tidak terputus oleh sinkron
@@ -106,7 +106,7 @@ function lainnya() {
   laci({ judul: 'Menu lainnya', kelas: 'kecil', isi: html`<div class="ubin">${nav().filter((h) => !['dasbor', 'tugas', 'planner', 'catatan'].includes(h.id)).map((h) => html`<a href="#${h.id}">${ikon3d(h.ikon, h.warna || 'biru')}<span>${h.menu}</span></a>`)}</div>`, pasang: (d, tutup) => d.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => tutup())) });
 }
 function bukaCari() {
-  laci({ judul: 'Cari', kelas: 'cari-laci', isi: html`<label class="kotak-cari">${ikon('cari')}<input type="search" id="q-semua" placeholder="Tugas, agenda, pengingat, atau catatan" autocomplete="off" aria-label="Cari"></label><div class="hasil"></div>`, pasang: (d, tutup) => {
+  laci({ judul: 'Cari', kelas: 'cari-laci', isi: html`<label class="kotak-cari">${ikon('cari')}<input type="search" id="q-semua" placeholder="Tugas, surat, nomor surat, atau catatan" autocomplete="off" aria-label="Cari"></label><div class="hasil"></div>`, pasang: (d, tutup) => {
     const q = $('input', d), h = $('.hasil', d), u = () => { const k = q.value.trim().toLowerCase(), r = k.length < 2 ? [] : cariSemua(k).slice(0, 30); h.innerHTML = k.length < 2 ? html`<p class="redup">Ketik minimal dua huruf.</p>` : r.length ? html`<ul class="daftar">${r.map((x) => html`<li><button type="button" data-h="${x.ent}:${x.id}">${ikon(x.ikon)}<span><b>${x.judul}</b><small>${x.ket}</small></span></button></li>`)}</ul>` : html`<p class="redup">Tidak ada yang cocok dengan “${q.value}”.</p>`; };
     q.oninput = u; u(); q.focus(); q.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); tutup(); } }; h.onclick = (e) => { const b = e.target.closest('[data-h]'); if (b) { tutup(); const [a, i] = b.dataset.h.split(':'); bukaData(a, i); } };
   } });
