@@ -2,7 +2,7 @@
    Satuan di dalam berkas ini selalu meter, knot, ton metrik, dan t/m3. Di luar data yang diberikan, fungsi menolak, bukan menebak.
    Bila rumus berubah, naikkan VERSI_RUMUS. Hasil lama di Riwayat Hitung tetap memakai versi saat dihitung. */
 export const VERSI_RUMUS = { ukc: 'ukc-1.0', draft: 'draft-1.0' };
-export const SATUAN = { p: { m: 1, ft: 0.3048 }, v: { knot: 1, 'km/jam': 1 / 1.852, 'm/dtk': 3600 / 1852 }, t: { t: 1, LT: 1.0160469088 } };
+export const SATUAN = { p: { m: 1, ft: 0.3048 }, v: { knot: 1, 'km/jam': 1 / 1.852, 'm/dtk': 3600 / 1852 }, t: { t: 1, LT: 1.0160469088 }, f: { liter: 1, KL: 1000 } };
 export class Salah extends Error { constructor(pesan, k) { super(pesan); this.k = k; } }
 
 /* Membaca angka gaya Indonesia dan Inggris. NaN = bukan angka, '' = kosong. */
@@ -36,19 +36,40 @@ export const ISIAN = {
   ]
 };
 const UKURAN = { deg: [0, 90], x: [0, 100], mm: [0, 1000], '%': [0, 100] };
+/* Waktu disimpan sebagai menit dari jam dinding, tanpa pergeseran zona. */
+export const bacaWaktu = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(String(s || '').trim()); if (!m) return NaN; const n = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return new Date(n).toISOString().slice(0, 16) === m[0].replace(' ', 'T') ? n / 60000 : NaN; };
+/* Lintang dan bujur: 3°41,5' S, 3 41 30 S, atau -3,6917. U dan T berarti utara dan timur, B berarti barat. */
+export function bacaPosisi(s, j) {
+  const t = String(s || '').trim().toUpperCase(), h = /[NSUEWTB]$/.exec(t)?.[0], min = /^[-\u2212]/.test(t), a = (t.replace(/[NSUEWTB]$/, '').match(/\d+(?:[.,]\d+)?/g) || []).map((v) => +v.replace(',', '.'));
+  if (!a.length || a.length > 3 || (h && !(j === 'lat' ? /[NSU]/ : /[EWTB]/).test(h)) || (h && min) || /[^\d.,°º'’′"”″\s\u2212-]/.test(t.replace(/[NSUEWTB]$/, '')) || a.slice(1).some((v) => v >= 60) || a.slice(0, -1).some((v) => v % 1)) return NaN;
+  const n = a[0] + (a[1] || 0) / 60 + (a[2] || 0) / 3600; return n > (j === 'lat' ? 90 : 180) ? NaN : min || /[SWB]/.test(h || '') ? -n : n;
+}
+/* Membaca satu isian. Mengembalikan { n } atau { g: pesan }. Isian kosong yang tidak wajib memberi {}. */
+function bacaNilai(f, s, satuan, wajib) {
+  if (String(s ?? '').trim() === '') return wajib ? { g: 'Wajib diisi.' } : {};
+  if (f.j === 'teks') return { n: String(s).trim().slice(0, 80) };
+  if (f.j === 'waktu') { const n = bacaWaktu(s); return Number.isNaN(n) ? { g: 'Isi tanggal dan jam.' } : { n }; }
+  if (f.j === 'lat' || f.j === 'lon') { const n = bacaPosisi(s, f.j); return Number.isNaN(n) ? { g: f.j === 'lat' ? "Tulis seperti 3°41,5' S." : "Tulis seperti 128°10,2' E." } : { n }; }
+  let n = angka(s); const sat = SATUAN[f.j]?.[satuan[f.j]] || 1;
+  if (n === '') return wajib ? { g: 'Wajib diisi.' } : {};
+  if (Number.isNaN(n)) return { g: 'Tulis angka, misalnya 5,25.' };
+  if (['t', 'tm', 'f'].includes(f.j) && ribuanRancu(s)) return { g: `Tulis ${String(s).trim().replace(/[.,]/, '')} untuk ribuan, atau tambah satu angka di belakang koma untuk desimal.` };
+  if (f.j === 'rho') { if (n > 900) n /= 1000; return n < 0.98 || n > 1.05 ? { g: 'Densitas antara 0,980 dan 1,050 t/m3.' } : { n }; }
+  n *= sat; const [mn, mk] = [f.min ?? UKURAN[f.j]?.[0] ?? 0, f.maks ?? UKURAN[f.j]?.[1] ?? 1e9];
+  return n < mn - 1e-9 || n > mk + 1e-9 ? { g: `Nilai antara ${teksAngka(mn / sat, 2).replace(/,?0+$/, '') || 0} dan ${teksAngka(mk / sat, 2).replace(/,00$/, '')}.` } : { n };
+}
+/* Isian berbaris disimpan sebagai teks: kolom dipisah tab, baris dipisah ganti baris. */
+export const pecahBaris = (s) => String(s || '').split('\n').map((b) => b.split('\t'));
 /* Mengubah isian teks menjadi angka dasar. Mengembalikan { x, galat: { k: pesan } }. */
 export function bacaIsian(kode, teks, satuan) {
   const x = {}, galat = {}, mentah = {}; ISIAN[kode].forEach((g) => g.isi.forEach((f) => { mentah[f.k] = teks[f.k] ?? f.a ?? ''; }));
   ISIAN[kode].filter((g) => !g.bila || g.bila(mentah)).forEach((g) => g.isi.forEach((f) => {
     if (f.bila && !f.bila(mentah)) return; const s = mentah[f.k]; if (f.j === 'pilih') { x[f.k] = s; return; }
-    let n = angka(s); const sat = SATUAN[f.j]?.[satuan[f.j]] || 1;
-    if (n === '') { if (f.wajib || f.wajibBila?.(mentah)) galat[f.k] = 'Wajib diisi.'; return; }
-    if (Number.isNaN(n)) { galat[f.k] = 'Tulis angka, misalnya 5,25.'; return; }
-    if (f.j === 't' && ribuanRancu(s)) { galat[f.k] = `Tulis ${String(s).replace(/[.,]/, '')} untuk ribuan, atau tambah satu angka di belakang koma untuk desimal.`; return; }
-    if (f.j === 'rho') { if (n > 900) n /= 1000; if (n < 0.98 || n > 1.05) { galat[f.k] = 'Densitas antara 0,980 dan 1,050 t/m3.'; return; } x[f.k] = n; return; }
-    n *= sat; const [mn, mk] = [f.min ?? UKURAN[f.j]?.[0] ?? 0, f.maks ?? UKURAN[f.j]?.[1] ?? 1e9];
-    if (n < mn - 1e-9 || n > mk + 1e-9) { galat[f.k] = `Nilai antara ${teksAngka(mn / sat, 2).replace(/,?0+$/, '') || 0} dan ${teksAngka(mk / sat, 2).replace(/,00$/, '')}.`; return; }
-    x[f.k] = n;
+    if (f.j === 'baris') {
+      const l = []; pecahBaris(s).forEach((b, i) => { if (!b.some((v) => v.trim())) return; const o = { no: i + 1 }; f.kolom.forEach((c, j) => { const r = bacaNilai(c, b[j], satuan, c.wajib); if (r.g) galat[f.k] = galat[f.k] || `Baris ${i + 1}, ${c.label}: ${r.g}`; else if (r.n !== undefined) o[c.k] = r.n; }); l.push(o); });
+      if (!galat[f.k] && l.length < (f.minB || 0)) galat[f.k] = `Isi minimal ${f.minB} baris.`; x[f.k] = l; return;
+    }
+    const r = bacaNilai(f, s, satuan, f.wajib || f.wajibBila?.(mentah)); if (r.g) galat[f.k] = r.g; else if (r.n !== undefined) x[f.k] = r.n;
   }));
   return { x, galat };
 }
@@ -81,20 +102,20 @@ export function hitungUkc(x) {
       ...(status === 'kurang' || (status === 'kandas' && min !== null) ? [bar('Pasang surut yang dibutuhkan', (x.pasut || 0) + min - ukc, 'p', 'pasang surut sekarang + kekurangan')] : [])] }] };
 }
 
-/* ---------- tabel hidrostatik: [draf, displacement, TPC, LCF, MTC atau null] */
+/* ---------- tabel hidrostatik: [draf, displacement, TPC, LCF, MTC atau null, KM bila ada] */
 export function bacaTabel(teks) {
   const mentah = String(teks || '').split(/\r?\n/).map((b) => b.trim()).filter(Boolean).map((b) => (b.includes('\t') ? b.split('\t') : b.includes(';') ? b.split(';') : b.split(/\s+/)).map((s) => s.trim())).filter((b) => b.some(Boolean));
   while (mentah.length && !/\d/.test(mentah[0][0])) mentah.shift(); if (!mentah.length) return [];
   const susun = (ribuan) => mentah.map((b, i) => {
     if (b.length < 4) throw new Salah(`Baris ${i + 1}: isi minimal draf, displacement, TPC, dan LCF.`);
-    const n = b.slice(0, 5).map((s, c) => c === 1 && ribuan && ribuanRancu(s) ? +s.replace(/[.,]/, '') : angka(s)); while (n.length < 5) n.push('');
-    if (n.slice(0, 4).some((v) => v === '' || Number.isNaN(v)) || Number.isNaN(n[4])) throw new Salah(`Baris ${i + 1} memuat isi yang bukan angka.`); if (n[4] === '') n[4] = null; return n;
+    const n = b.slice(0, 6).map((s, c) => c === 1 && ribuan && ribuanRancu(s) ? +s.replace(/[.,]/, '') : angka(s)); while (n.length < 5) n.push('');
+    if (n.slice(0, 4).some((v) => v === '' || Number.isNaN(v)) || n.slice(4).some(Number.isNaN)) throw new Salah(`Baris ${i + 1} memuat isi yang bukan angka.`); if (n[4] === '') n[4] = null; if (n[5] === '') n.length = 5; return n;
   }).sort((a, b) => a[0] - b[0]);
   const a = susun(true); try { return periksaTabel(a); } catch (e) { const b = susun(false); if (JSON.stringify(a) === JSON.stringify(b)) throw e; return periksaTabel(b); }
 }
 export function periksaTabel(b) {
   if (b.length < 2) throw new Salah('Tabel hidrostatik perlu minimal dua baris.'); if (b.length > 250) throw new Salah('Tabel hidrostatik paling banyak 250 baris.');
-  b.forEach((r, i) => { if (r[0] < 0 || r[0] > 30 || r[1] <= 0 || r[2] <= 0 || (r[4] !== null && r[4] <= 0)) throw new Salah(`Draf ${teksAngka(r[0], 2)}: nilai di luar batas wajar.`); if (!i) return; const q = b[i - 1], d = r[0] - q[0]; if (d <= 0) throw new Salah(`Draf ${teksAngka(r[0], 2)} tertulis dua kali.`); if (r[1] <= q[1]) throw new Salah(`Displacement pada draf ${teksAngka(r[0], 2)} harus lebih besar dari baris sebelumnya.`);
+  b.forEach((r, i) => { if (r[0] < 0 || r[0] > 30 || r[1] <= 0 || r[2] <= 0 || (r[4] !== null && r[4] <= 0) || (r[5] !== undefined && !(r[5] > 0 && r[5] <= 60))) throw new Salah(`Draf ${teksAngka(r[0], 2)}: nilai di luar batas wajar.`); if (!i) return; const q = b[i - 1], d = r[0] - q[0]; if (d <= 0) throw new Salah(`Draf ${teksAngka(r[0], 2)} tertulis dua kali.`); if (r[1] <= q[1]) throw new Salah(`Displacement pada draf ${teksAngka(r[0], 2)} harus lebih besar dari baris sebelumnya.`);
     const s = (r[1] - q[1]) / (d * 100), m = (r[2] + q[2]) / 2; if (Math.abs(s / m - 1) > 0.15) throw new Salah(`Displacement dan TPC di sekitar draf ${teksAngka(r[0], 2)} tidak sejalan. Periksa pemisah ribuan, urutan kolom, dan satuan (ton dan ton per cm).`); });
   return b;
 }

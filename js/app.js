@@ -21,7 +21,7 @@ async function muatModul() {
     catch (e) { console.error('Modul ' + k + ' gagal dimuat', e); }
   }));
 }
-const INTI = ['dasbor', 'laporan', 'arsip', 'pengaturan'];
+const INTI = ['dasbor', 'laporan', 'arsip', 'pengaturan', 'smart'];
 const tampil = (h) => { const m = D.modulServer(); return h && (!m || INTI.includes(h.modul) || m.includes(h.modul)); };
 const nav = () => Object.values(halaman).filter((h) => tampil(h) && !h.sub).sort((a, b) => a.urut - b.urut);
 
